@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="鸣潮成就记录，浏览、搜索与多设备进度同步。">
+  <title>成就 · 鸣潮</title>
+  <link rel="icon" type="image/x-icon" href="/static/assets/branding/favicon.ico">
+  <link rel="stylesheet" href="/static/shared/css/typography.css">
+  <link rel="stylesheet" href="/static/trophy/css/vendor.css">
+  <link rel="stylesheet" href="/static/trophy/css/app.css">
+  <script defer src="/static/shared/js/catalog-store.js"></script><script defer src="/static/trophy/js/main.js"></script>
+  <link rel="stylesheet" href="/static/shared/css/navigation.css">
+<script defer src="/static/shared/js/assets.js"></script></head>
+<body>
+<aside class="site-rail" aria-label="导航">
+  <a class="site-brand" href="/" aria-label="首页"><img src="/static/assets/branding/wuthering-waves.png" alt=""></a>
+  <nav>
+    <a href="/resonator-convene" aria-label="唤取信息"><img src="/static/assets/navigation/convene.png" alt=""><span>唤取</span></a>
+    <a href="/trophy" aria-label="成就" aria-current="page"><img src="/static/assets/navigation/trophies.png" alt=""><span>成就</span></a>
+    <a href="/endstate-matrix" aria-label="终焉矩阵"><img src="/static/assets/navigation/endstate-matrix.png" alt=""><span>矩阵</span></a>
+  </nav>
+</aside>
+<div class="app-shell">
+  <div class="app-column">
+    <main class="ui-page ui-page--wide" id="main">
+      <section class="ui-section ui-section--surface ui-section--normal intro">
+        <header class="ui-page-header ui-trophy-header">
+          <h1 class="ui-page-title">成就</h1>
+          <div class="ui-trophy-stats">
+            <div class="ui-trophy-stat"><span class="ui-trophy-stat__label">进度</span><strong class="ui-trophy-stat__value" id="progress-total">— / —</strong></div>
+            <div class="ui-trophy-stat"><span class="ui-trophy-stat__label">奖励</span><strong class="ui-trophy-stat__value"><img class="reward-icon" alt="星声"><span id="reward-total">— / —</span></strong></div>
+          </div>
+        </header>
+        <div class="ui-trophy-controls">
+          <label class="search-field"><span>搜索</span><div class="search-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg><input id="search" type="search" placeholder="搜索名称、描述或 ID…" autocomplete="off"></div></label>
+          <label class="ui-trophy-toggle"><input id="incomplete-first" type="checkbox" checked>优先显示未完成</label>
+          <label class="ui-trophy-toggle"><input id="hide-completed" type="checkbox">隐藏已完成</label>
+          <button id="export" class="ui-trophy-action">导出 JSON</button>
+          <button id="import" class="ui-trophy-action">导入 JSON</button>
+          <button id="share" class="ui-trophy-action">分享 URL</button>
+          <button class="ui-trophy-action ui-trophy-action--primary device-open">设备同步</button>
+        </div>
+        <div class="status-line"><span id="sync-status" role="status">正在同步…</span><span id="result-count"></span></div>
+        <div id="preview-banner" hidden><span>正在临时查看分享数据，更改不会保存。</span><button id="save-preview" class="ui-trophy-action">保存这份进度</button><button id="exit-preview" class="ui-trophy-action">恢复我的进度</button></div>
+      </section>
+      <button id="nav-toggle" class="ui-trophy-nav-toggle" aria-expanded="false" aria-controls="navigator">成就系列 <span>⌄</span></button>
+      <div class="ui-content-grid ui-content-grid--wide ui-trophy-workspace">
+        <section class="ui-trophy-panel ui-trophy-panel--navigator" id="navigator" data-expanded="false">
+          <div class="section-heading"><h2>成就系列</h2></div><div id="categories"></div>
+        </section>
+        <section class="ui-trophy-panel" aria-label="成就列表">
+          <div class="section-heading"><h2>成就列表</h2><span id="selected-series"></span></div>
+          <div id="trophies" aria-busy="true"><p class="empty-state">正在加载…</p></div>
+          <button id="show-more" class="ui-trophy-action" hidden>显示更多</button>
+        </section>
+      </div>
+      <footer>游戏相关的图像和资产的版权和商标权归 Kuro Games 所有。</footer>
+    </main>
+  </div>
+</div>
+<dialog id="device-dialog" aria-labelledby="device-title">
+  <div class="dialog-heading"><h2 id="device-title">设备同步</h2><button class="close-dialog" aria-label="关闭">×</button></div>
+  <p>同一 UID 下登记的浏览器共享成就进度。需要添加设备时，将新浏览器的 ID 交给管理员登记。</p>
+  <label for="session-id">浏览器 ID · 40 位 session_id</label>
+  <div class="copy-row"><textarea id="session-id" readonly spellcheck="false" rows="2" wrap="soft"></textarea><button id="copy-id" class="ui-trophy-action">复制</button></div>
+  <dl><dt>绑定 UID</dt><dd id="bound-uid">—</dd><dt>服务端保存时间</dt><dd id="saved-at">—</dd></dl>
+  <p class="muted">ID 会在本浏览器保留。清除全部网站数据或更换浏览器后会生成新 ID，可再次绑定原 UID。请勿公开这个 ID。</p>
+  <button id="refresh-sync" class="ui-trophy-action ui-trophy-action--primary">立即同步</button>
+</dialog>
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <div class="dialog-heading"><h2 id="share-title">分享成就进度</h2><button class="close-dialog" aria-label="关闭">×</button></div>
+  <p>分享内容只包含完成记录。打开链接后可预览，保存前不会覆盖对方的进度。</p>
+  <textarea id="share-link" readonly rows="5" aria-label="分享链接"></textarea>
+  <button id="copy-share" class="ui-trophy-action ui-trophy-action--primary">复制链接</button>
+</dialog>
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <div class="dialog-heading"><h2 id="import-title">导入成就进度</h2><button class="close-dialog" aria-label="关闭">×</button></div>
+  <p id="import-summary"></p><p class="muted">同组互斥成就只保留一项。替换会覆盖当前进度，其他绑定设备也会同步。</p>
+  <div class="dialog-actions"><button id="import-merge" class="ui-trophy-action ui-trophy-action--primary">合并进度</button><button id="import-replace" class="ui-trophy-action">替换进度</button><button class="ui-trophy-action close-dialog">取消</button></div>
+</dialog>
+<input id="import-file" type="file" accept="application/json,.json" hidden>
+<div id="toast" role="status" hidden></div>
+<noscript>此成就页面需要启用 JavaScript。</noscript>
+</body>
+</html>

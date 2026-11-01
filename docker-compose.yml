@@ -1,0 +1,10 @@
+services:
+  wuwa-anything:
+    build: .
+    container_name: wuwa-anything
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+      - ./save:/app/save

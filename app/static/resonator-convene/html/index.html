@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>唤取信息 · 鸣潮</title>
+  <link rel="icon" type="image/x-icon" href="/static/assets/branding/favicon.ico">
+  <link rel="stylesheet" href="/static/shared/css/typography.css">
+  <link rel="stylesheet" href="/static/shared/css/site.css">
+  <link rel="stylesheet" href="/static/shared/css/select.css">
+  <link rel="stylesheet" href="/static/resonator-convene/css/resonator-convene.css">
+  <link rel="stylesheet" href="/static/resonator-convene/css/settings.css">
+  <script defer src="/static/shared/js/catalog-store.js"></script><script defer src="/static/shared/js/select.js"></script>
+  <script defer src="/static/resonator-convene/js/history.js"></script>
+  <script defer src="/static/resonator-convene/js/interval-chart.js"></script>
+  <script defer src="/static/resonator-convene/js/page.js"></script>
+<link rel="stylesheet" href="/static/shared/css/navigation.css">
+<script defer src="/static/shared/js/assets.js"></script></head>
+<body>
+  <aside class="site-rail" aria-label="导航">
+  <a class="site-brand" href="/" aria-label="首页"><img src="/static/assets/branding/wuthering-waves.png" alt=""></a>
+  <nav>
+    <a href="/resonator-convene" aria-label="唤取信息" aria-current="page"><img src="/static/assets/navigation/convene.png" alt=""><span>唤取</span></a>
+    <a href="/trophy" aria-label="成就"><img src="/static/assets/navigation/trophies.png" alt=""><span>成就</span></a>
+    <a href="/endstate-matrix" aria-label="终焉矩阵"><img src="/static/assets/navigation/endstate-matrix.png" alt=""><span>矩阵</span></a>
+  </nav>
+</aside>
+  <main class="banner-main" aria-busy="true">
+    <header class="banner-header">
+      <div><div class="eyebrow">CONVENE / RESONATORS</div><h1>唤取信息</h1></div>
+      <div class="view-switch" role="group" aria-label="记录方式">
+        <button type="button" data-view="history" aria-pressed="true">版本记录</button>
+        <button type="button" data-view="intervals" aria-pressed="false">UP 间隔</button>
+      </div>
+    </header>
+    <div id="fatal" class="notice error" role="alert" hidden></div>
+    <div id="workspace" hidden>
+      <div class="banner-toolbar">
+        <input id="banner-search" type="search" placeholder="搜索共鸣者或唤取标题" aria-label="搜索共鸣者或唤取标题">
+        <div id="version-filter"></div>
+        <div id="interval-tools" class="interval-tools" hidden>
+          <button id="interval-sort" class="secondary-button" type="button" data-order="desc" aria-label="降序排列">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="interval-sort-lines" d="M3 6h9M3 12h6M3 18h3"/><path d="M18 4v16"/><path id="interval-sort-arrow" d="m15 17 3 3 3-3"/></svg>
+          </button>
+          <button id="open-interval-chart" class="secondary-button" type="button" aria-label="间隔图表" aria-haspopup="dialog" aria-controls="interval-chart-dialog">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="4" width="13" height="3" rx=".5"/><rect x="7" y="10" width="9" height="3" rx=".5"/><rect x="7" y="16" width="5" height="3" rx=".5"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="banner-content"></div>
+      <p id="empty" class="empty-state" role="status" hidden>没有匹配的唤取记录</p>
+    </div>
+    <footer class="banner-footer">游戏相关的图像和资产的版权和商标权归 Kuro Games 所有。</footer>
+  </main>
+  <div id="convene-settings" class="floating-settings">
+    <button id="open-settings" class="settings-button" type="button" aria-label="设置" aria-controls="settings-panel" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <div id="settings-panel" class="settings-panel" role="region" aria-label="设置" hidden>
+      <div class="settings-surface">
+        <span class="settings-label">展示方式</span>
+        <div id="display-mode"></div>
+        <p id="settings-error" role="alert" hidden></p>
+      </div>
+    </div>
+  </div>
+  <dialog id="history-dialog" aria-labelledby="history-name">
+    <header><div class="history-heading"><div id="history-title"></div><h2 id="history-name"></h2></div><button id="close-history" class="text-button" type="button" aria-label="关闭">×</button></header>
+    <div id="character-history"></div>
+  </dialog>
+  <dialog id="interval-chart-dialog" aria-labelledby="interval-chart-title">
+    <header>
+      <div class="interval-chart-heading">
+        <h2 id="interval-chart-title">UP 间隔</h2>
+        <button id="download-interval-chart" class="text-button" type="button" aria-label="下载 PNG 柱状图">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>
+        </button>
+      </div>
+      <button id="close-interval-chart" class="text-button" type="button" aria-label="关闭图表">×</button>
+    </header>
+    <p id="interval-chart-error" class="notice error" role="alert" hidden></p>
+    <ol id="interval-chart" class="interval-chart"></ol>
+    <p id="interval-chart-empty" class="empty-state" hidden>没有匹配的唤取记录</p>
+  </dialog>
+  <noscript>唤取信息需要启用 JavaScript。</noscript>
+</body>
+</html>

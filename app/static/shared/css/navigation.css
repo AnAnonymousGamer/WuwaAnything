@@ -1,0 +1,122 @@
+.site-rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  width: 84px;
+  padding: 26px 10px;
+  border-right: 1px solid #2b2637;
+  background: rgb(16 12 24 / 93%);
+  font-family: "Noto Sans SC", Arial, "Microsoft YaHei", sans-serif;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.site-rail,
+.site-rail * {
+  box-sizing: border-box;
+}
+
+.site-brand img {
+  display: block;
+  width: 42px;
+  height: 42px;
+}
+
+.site-rail nav {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin-top: 42px;
+}
+
+.site-rail nav a {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 5px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: #9a90a7;
+  font-size: 10px;
+  text-decoration: none;
+}
+
+.site-rail nav a:hover {
+  background: #221b2e;
+  color: #f3ebff;
+}
+
+.site-rail nav img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  opacity: .7;
+}
+
+.site-rail nav a[aria-current="page"] {
+  border-color: #665235;
+  background: #352a1c66;
+  color: #dfc18b;
+}
+
+.site-rail nav a[aria-current="page"] img {
+  opacity: 1;
+}
+
+.site-rail a:focus-visible {
+  outline: 2px solid #c9b7f6;
+  outline-offset: 4px;
+}
+
+.site-rail + .app-shell .app-column {
+  margin-left: 84px;
+  padding-top: 0;
+}
+
+@media (max-width: 600px) {
+  .site-rail {
+    position: sticky;
+    top: 0;
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+    height: 62px;
+    padding: 8px 15px;
+    border-right: 0;
+    border-bottom: 1px solid #2b2637;
+    backdrop-filter: blur(12px);
+  }
+
+  .site-brand img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .site-rail nav {
+    display: flex;
+    gap: 7px;
+    width: auto;
+    margin: 0;
+  }
+
+  .site-rail nav a {
+    flex-direction: row;
+    gap: 7px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+  }
+
+  .site-rail nav img {
+    width: 19px;
+    height: 19px;
+  }
+
+  .site-rail + .app-shell .app-column {
+    margin-left: 0;
+  }
+}

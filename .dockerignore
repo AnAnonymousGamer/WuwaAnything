@@ -1,0 +1,21 @@
+# 本地调试、测试与维护脚本
+debug/
+tests/
+scripts/
+
+# 运行时通过挂载提供的数据与存档
+data/
+save/
+
+# Git 元数据、开发工具与本地凭据目录
+.git/
+.agents/
+.codex/
+.aws/
+
+# Python 字节码缓存
+__pycache__/
+*.pyc
+
+# 项目说明文档
+README.md

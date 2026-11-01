@@ -1,0 +1,23 @@
+# Python 字节码缓存
+__pycache__/
+*.pyc
+
+# 本地环境配置，保留配置示例
+.env
+!.env.example
+
+# 开发工具配置与本地凭据目录
+.agents/
+.codex/
+.aws/
+
+# 用户存档，仅保留示例
+/save/*
+!/save/example/
+
+# 本地数据，启动时自动创建目录
+/data/
+
+# 调试资料与本地测试
+/debug/
+/tests/

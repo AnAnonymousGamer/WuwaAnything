@@ -1,0 +1,97 @@
+.themed-select {
+  position: relative;
+  display: block;
+  min-width: 0;
+  font: inherit;
+}
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid #393044;
+  border-radius: 8px;
+  background: #100d18;
+  color: #eeeaf7;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-trigger::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-right: 1.5px solid #b8a5cd;
+  border-bottom: 1.5px solid #b8a5cd;
+  transform: rotate(45deg);
+  margin: 0 2px 3px 0;
+}
+.select-trigger[aria-expanded=true] {
+  border-color: #8b6ca8;
+  background: #1c1426;
+}
+.select-trigger[aria-expanded=true]::after {
+  transform: rotate(225deg);
+  margin-top: 5px;
+}
+.select-menu {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid #574167;
+  border-radius: 10px;
+  background: #1b1425;
+  color: #e9e3f4;
+  box-shadow: 0 14px 40px #0008;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #635070 #1b1425;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+.select-option {
+  display: grid;
+  grid-template-columns: 14px minmax(0,1fr);
+  gap: 9px;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.select-option::before {
+  content: "✓";
+  color: #d7c5f7;
+  visibility: hidden;
+}
+.select-option[aria-selected=true] {
+  background: #30213f;
+  color: #eadcff;
+}
+.select-option[aria-selected=true]::before {
+  visibility: visible;
+}
+.select-option:hover,.select-option[data-active=true] {
+  background: #3a2a4b;
+  color: #fff0ff;
+}
+.select-trigger:focus-visible {
+  outline: 2px solid #c9b7f6;
+  outline-offset: 3px;
+}
