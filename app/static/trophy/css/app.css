@@ -37,7 +37,36 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   padding: 24px 28px 0;
 }
 .intro {
-  background: rgba(18,13,34,.35);
+  background: #21192e;
+  border: 1px solid #554463;
+  border-radius: 16px;
+}
+.ui-trophy-action-dropdown {
+  position: relative;
+}
+.ui-trophy-action-dropdown>.ui-trophy-action {
+  width: 100%;
+}
+.ui-trophy-action-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  min-width: 100%;
+  padding-top: 6px;
+}
+.ui-trophy-action-dropdown:is(:hover,:focus-within)>.ui-trophy-action-menu {
+  display: block;
+}
+.ui-trophy-action-menu>.ui-trophy-action {
+  width: 100%;
+  border: 1px solid rgb(112 91 146 / .52);
+  background: #1b1431;
+  box-shadow: 0 8px 20px rgb(0 0 0 / .3);
+}
+.ui-trophy-action-menu>.ui-trophy-action:hover {
+  background: #302344;
 }
 .ui-page-header {
   display: flex;
@@ -112,6 +141,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   margin-bottom: 12px;
 }
 .section-heading h2 {
+  flex-shrink: 0;
   margin: 0;
   font-size: 17px;
   font-weight: 700;
@@ -119,6 +149,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .section-heading>span {
   font-size: 11px;
   color: #94a3b8;
+}
+#selected-series {
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+#result-count {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .category-block {
   margin-bottom: 16px;
@@ -374,19 +415,6 @@ textarea {
   border-radius: 10px;
   font-size: 13px;
   box-shadow: 0 10px 40px #0007;
-}
-#preview-banner {
-  margin-top: 14px;
-  padding: 12px 16px;
-  border: 1px solid #7a6228;
-  background: #33270e55;
-  border-radius: 10px;
-  color: #fde68a;
-  font-size: 12px;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
 }
 @media(max-width:1000px) and (min-width:640px) {
   .ui-page {

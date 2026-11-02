@@ -36,13 +36,21 @@
           <label class="search-field"><span>搜索</span><div class="search-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg><input id="search" type="search" placeholder="搜索名称、描述或 ID…" autocomplete="off"></div></label>
           <label class="ui-trophy-toggle"><input id="incomplete-first" type="checkbox" checked>优先显示未完成</label>
           <label class="ui-trophy-toggle"><input id="hide-completed" type="checkbox">隐藏已完成</label>
-          <button id="export" class="ui-trophy-action">导出 JSON</button>
-          <button id="import" class="ui-trophy-action">导入 JSON</button>
-          <button id="share" class="ui-trophy-action">分享 URL</button>
+          <div class="ui-trophy-action-dropdown">
+            <button id="export" class="ui-trophy-action">导出 JSON</button>
+            <div class="ui-trophy-action-menu" role="group" aria-label="其他导出格式">
+              <button id="export-nanoka" class="ui-trophy-action">nanoka</button>
+            </div>
+          </div>
+          <div class="ui-trophy-action-dropdown">
+            <button id="import" class="ui-trophy-action">导入 JSON</button>
+            <div class="ui-trophy-action-menu" role="group" aria-label="其他导入格式">
+              <button id="import-nanoka" class="ui-trophy-action">nanoka</button>
+            </div>
+          </div>
           <button class="ui-trophy-action ui-trophy-action--primary device-open">设备同步</button>
         </div>
-        <div class="status-line"><span id="sync-status" role="status">正在同步…</span><span id="result-count"></span></div>
-        <div id="preview-banner" hidden><span>正在临时查看分享数据，更改不会保存。</span><button id="save-preview" class="ui-trophy-action">保存这份进度</button><button id="exit-preview" class="ui-trophy-action">恢复我的进度</button></div>
+        <div class="status-line"><span id="sync-status" role="status">正在同步…</span></div>
       </section>
       <button id="nav-toggle" class="ui-trophy-nav-toggle" aria-expanded="false" aria-controls="navigator">成就系列 <span>⌄</span></button>
       <div class="ui-content-grid ui-content-grid--wide ui-trophy-workspace">
@@ -50,7 +58,7 @@
           <div class="section-heading"><h2>成就系列</h2></div><div id="categories"></div>
         </section>
         <section class="ui-trophy-panel" aria-label="成就列表">
-          <div class="section-heading"><h2>成就列表</h2><span id="selected-series"></span></div>
+          <div class="section-heading"><h2>成就列表</h2><span id="selected-series"></span><span id="result-count"></span></div>
           <div id="trophies" aria-busy="true"><p class="empty-state">正在加载…</p></div>
           <button id="show-more" class="ui-trophy-action" hidden>显示更多</button>
         </section>
@@ -68,18 +76,13 @@
   <p class="muted">ID 会在本浏览器保留。清除全部网站数据或更换浏览器后会生成新 ID，可再次绑定原 UID。请勿公开这个 ID。</p>
   <button id="refresh-sync" class="ui-trophy-action ui-trophy-action--primary">立即同步</button>
 </dialog>
-<dialog id="share-dialog" aria-labelledby="share-title">
-  <div class="dialog-heading"><h2 id="share-title">分享成就进度</h2><button class="close-dialog" aria-label="关闭">×</button></div>
-  <p>分享内容只包含完成记录。打开链接后可预览，保存前不会覆盖对方的进度。</p>
-  <textarea id="share-link" readonly rows="5" aria-label="分享链接"></textarea>
-  <button id="copy-share" class="ui-trophy-action ui-trophy-action--primary">复制链接</button>
-</dialog>
 <dialog id="import-dialog" aria-labelledby="import-title">
   <div class="dialog-heading"><h2 id="import-title">导入成就进度</h2><button class="close-dialog" aria-label="关闭">×</button></div>
   <p id="import-summary"></p><p class="muted">同组互斥成就只保留一项。替换会覆盖当前进度，其他绑定设备也会同步。</p>
   <div class="dialog-actions"><button id="import-merge" class="ui-trophy-action ui-trophy-action--primary">合并进度</button><button id="import-replace" class="ui-trophy-action">替换进度</button><button class="ui-trophy-action close-dialog">取消</button></div>
 </dialog>
 <input id="import-file" type="file" accept="application/json,.json" hidden>
+<input id="import-nanoka-file" type="file" accept="application/json,.json" hidden>
 <div id="toast" role="status" hidden></div>
 <noscript>此成就页面需要启用 JavaScript。</noscript>
 </body>

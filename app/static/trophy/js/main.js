@@ -2,8 +2,10 @@
 const $ = (s) => document.querySelector(s);
 const STORAGE = {id:'wuwa.session_id', pending:'wuwa.pending.v1', cache:'wuwa.cache.v1'};
 const REWARD_ICON = '/static/assets/rewards/astrite.png';
-let catalog, raw, entries=[], peers={}, units=[], groups={}, completed={}, remote={}, pending={}, session=null;
-let category='1', series='1001', stable={}, limit=80, saving=false, preview=false, importState=null, revision=0, ready=false;
+const NANOKA_STATE = 'nanoka:ww:achievement:state';
+const NANOKA_SAVED_TIME = 'nanoka:ww:achievement:saved_time';
+let catalog, raw, entries=[], peers={}, units=[], groups={}, completed={}, pending={}, session=null;
+let category='1', series='1001', stable={}, limit=80, saving=false, importState=null, revision=0, ready=false;
 const expandedCategories=new Set([category]);
 let saveTimer, toastTimer, eventRefreshTimer, eventSource;
 let accessLost=false;
@@ -14,7 +16,7 @@ const normal = text => String(text ?? '').toLocaleLowerCase().replace(/\s/g,'');
 function read(key, fallback=null) { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } }
 function write(key, value) { try { localStorage.setItem(key,value); return true; } catch { return false; } }
 function clearProgress() {
-  stopEvents();accessLost=true;ready=false;session=null;completed={};remote={};pending={};stable={};importState=null;preview=false;
+  stopEvents();accessLost=true;ready=false;session=null;completed={};pending={};stable={};importState=null;
   clearTimeout(saveTimer);
   for(const key of [STORAGE.cache,STORAGE.pending]) {try {localStorage.removeItem(key);} catch {}}
 }
@@ -24,10 +26,10 @@ function stopEvents() {
 }
 function scheduleEventRefresh() {
   eventRefreshQueued=true;
-  if(!ready||saving||preview||eventRefreshTimer)return;
+  if(!ready||saving||eventRefreshTimer)return;
   eventRefreshTimer=setTimeout(()=>{
     eventRefreshTimer=null;
-    if(!eventRefreshQueued||!ready||saving||preview)return;
+    if(!eventRefreshQueued||!ready||saving)return;
     eventRefreshQueued=false;synchronize(true);
   },100);
 }
@@ -67,7 +69,7 @@ function restoreProgress(identity) {
   } catch {}
 }
 function persist() {
-  if (preview || !session || accessLost) return;
+  if (!session || accessLost) return;
   const ok = write(STORAGE.pending,JSON.stringify(pending));
   write(STORAGE.cache,JSON.stringify({completed, session}));
   if (!ok) status('浏览器存储不可用，请保持网络连接并导出备份。',true);
@@ -175,19 +177,18 @@ async function request(path, options={}) {
 }
 function acceptSession(data) {
   if(accessLost) return;
-  session=data;remote=data.completed;
+  session=data;
   write(STORAGE.id,data.session_id);
-  if(!preview) completed=apply(remote,Object.fromEntries(Object.entries(pending).map(([id,p])=>[id,p.value])));
+  completed=apply(data.completed,Object.fromEntries(Object.entries(pending).map(([id,p])=>[id,p.value])));
   identityView();persist();
 }
 async function synchronize(force=false) {
   if(saving || !ready) return;
-  if(!force && !entries.length) return;
-  if(!force && (preview || !Object.keys(pending).length)) return;
+  if(!force && (!entries.length || !Object.keys(pending).length)) return;
   saving=true;
   try {
     let data;
-    if(entries.length && Object.keys(pending).length && !preview) {
+    if(entries.length && Object.keys(pending).length) {
       status('正在保存…');
       const batch={...pending};
       const changes=Object.fromEntries(Object.entries(batch).map(([id,p])=>[id,p.value]));
@@ -195,7 +196,7 @@ async function synchronize(force=false) {
       for(const [id,item] of Object.entries(batch)) if(pending[id]?.revision===item.revision) delete pending[id];
     } else data=await request('session');
     await ensureCatalog(data);acceptSession(data);
-    if(!preview) savedStatus();
+    savedStatus();
     render();
   } catch(error) {
     if(accessLost) return;
@@ -207,20 +208,18 @@ async function synchronize(force=false) {
   }
   finally {
     saving=false;persist();
-    if(entries.length&&Object.keys(pending).length&&!preview) {clearTimeout(saveTimer);saveTimer=setTimeout(synchronize,2500);}
-    if(eventRefreshQueued&&!preview) scheduleEventRefresh();
+    if(entries.length&&Object.keys(pending).length) {clearTimeout(saveTimer);saveTimer=setTimeout(synchronize,2500);}
+    if(eventRefreshQueued) scheduleEventRefresh();
   }
 }
 function change(changes) {
   if(!ready) return;
   completed=apply(completed,changes);
-  if(!preview) {
-    for(const [id,value] of Object.entries(changes)) {
-      if(value) for(const other of peers[id] || []) if(other!==id) pending[other]={value:false,revision:++revision};
-      pending[id]={value,revision:++revision};
-    }
-    persist();status('等待保存…');clearTimeout(saveTimer);saveTimer=setTimeout(synchronize,180);
+  for(const [id,value] of Object.entries(changes)) {
+    if(value) for(const other of peers[id] || []) if(other!==id) pending[other]={value:false,revision:++revision};
+    pending[id]={value,revision:++revision};
   }
+  persist();status('等待保存…');clearTimeout(saveTimer);saveTimer=setTimeout(synchronize,180);
   render();
 }
 function decodeImport(input) {
@@ -236,7 +235,11 @@ function decodeImport(input) {
   }
   return {selected,unknown,conflicts};
 }
-function stageImport(input) {
+function stageImport(input, nanoka=false) {
+  if(nanoka) {
+    if(typeof input?.[NANOKA_STATE]!=='string') throw new Error('不是有效的 nanoka 成就文件。');
+    input={completed:JSON.parse(input[NANOKA_STATE])};
+  }
   const result=decodeImport(input);importState=result.selected;
   $('#import-summary').textContent=`读到 ${Object.keys(result.selected).length} 项完成记录。${result.conflicts?`已处理 ${result.conflicts} 处互斥冲突，保留 ID 较大的选项。`:''}${result.unknown?`有 ${result.unknown} 个未知 ID 将跳过。`:''}`;
   $('#import-dialog').showModal();
@@ -245,37 +248,27 @@ function commitImport(replace) {
   const changes={};
   if(replace) for(const a of entries) changes[a.id]=false;
   for(const [id,value] of Object.entries(importState)) changes[id]=value;
-  if(preview) {preview=false;history.replaceState(null,'',location.pathname);$('#preview-banner').hidden=true;completed=apply(remote,Object.fromEntries(Object.entries(pending).map(([id,p])=>[id,p.value])));}
   change(changes);stable={...completed};render();$('#import-dialog').close();toast('进度已导入');
 }
 async function copy(value,field) {
   try {await navigator.clipboard.writeText(value);toast('已复制');}
   catch {field.focus();field.select();toast('请手动复制选中的内容');}
 }
-function exportFile() {
-  const blob=new Blob([JSON.stringify({schema_version:1,game:'ww',completed,exported_at:new Date().toISOString()},null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='wuwa-trophies.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-function encodeShare() {
-  return btoa(JSON.stringify({game:'ww',completed})).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-}
-function readShare() {
-  if(!location.hash.startsWith('#progress=')) return;
-  try {
-    const encoded=location.hash.slice(10);
-    if(encoded.length>120000) throw new Error('分享数据过大');
-    const parsed=JSON.parse(atob(encoded.replaceAll('-','+').replaceAll('_','/')));
-    if(parsed.game!=='ww') throw new Error('分享内容不属于鸣潮');
-    completed=decodeImport(parsed).selected;preview=true;$('#preview-banner').hidden=false;stable={...completed};
-  } catch(error) {toast(`无法读取分享进度：${error.message}`);}
+function exportFile(nanoka=false) {
+  const value=nanoka?{
+    [NANOKA_STATE]:JSON.stringify(Object.fromEntries(Object.entries(completed).filter(([,done])=>done===true))),
+    [NANOKA_SAVED_TIME]:String(Date.now())
+  }:{completed,exported_at:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nanoka?'wuwa-trophies-nanoka.json':'wuwa-trophies.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function init() {
   try {
     const result={data:await request('session')};
     await ensureCatalog(result.data);if(accessLost) return;restoreProgress(result.data);
-    acceptSession(result.data);ready=true;stable={...completed};readShare();render();startEvents();
+    acceptSession(result.data);ready=true;stable={...completed};render();startEvents();
     savedStatus();
-    if(Object.keys(pending).length&&!preview) synchronize();
+    if(Object.keys(pending).length) synchronize();
   } catch(error) {
     if(accessLost) return;
     status(`加载失败：${error.message}，请刷新重试。`,true);$('#trophies').innerHTML='<p class="empty-state">无法连接服务，请检查网络后刷新。</p>';
@@ -302,14 +295,13 @@ document.querySelectorAll('.device-open').forEach(button=>button.addEventListene
 document.querySelectorAll('.close-dialog').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 $('#copy-id').addEventListener('click',()=>copy($('#session-id').value,$('#session-id')));
 $('#refresh-sync').addEventListener('click',async()=>{await synchronize(true);toast($('#sync-status').textContent);});
-$('#export').addEventListener('click',()=>{if(ready)exportFile();});
-$('#import').addEventListener('click',()=>{if(ready)$('#import-file').click();});
-$('#import-file').addEventListener('change',async event=>{try {const file=event.target.files[0];if(!file)return;if(file.size>1000000)throw new Error('文件超过 1 MB');stageImport(JSON.parse(await file.text()));}catch(error){toast(`导入失败：${error.message}`);}finally{event.target.value='';}});
+for(const suffix of ['', '-nanoka']) {
+  const nanoka=suffix==='-nanoka';
+  $('#export'+suffix).addEventListener('click',()=>{if(ready)exportFile(nanoka);});
+  $('#import'+suffix).addEventListener('click',()=>{if(ready)$('#import'+suffix+'-file').click();});
+  $('#import'+suffix+'-file').addEventListener('change',async event=>{try {const file=event.target.files[0];if(!file)return;if(file.size>1000000)throw new Error('文件超过 1 MB');stageImport(JSON.parse(await file.text()),nanoka);}catch(error){toast(`导入失败：${error.message}`);}finally{event.target.value='';}});
+}
 $('#import-merge').addEventListener('click',()=>commitImport(false));$('#import-replace').addEventListener('click',()=>commitImport(true));
-$('#share').addEventListener('click',()=>{if(!ready)return;$('#share-link').value=`${location.origin}/trophy#progress=${encodeShare()}`;$('#share-dialog').showModal();});
-$('#copy-share').addEventListener('click',()=>copy($('#share-link').value,$('#share-link')));
-$('#save-preview').addEventListener('click',()=>stageImport({completed}));
-$('#exit-preview').addEventListener('click',()=>{preview=false;history.replaceState(null,'',location.pathname);$('#preview-banner').hidden=true;completed=apply(remote,Object.fromEntries(Object.entries(pending).map(([id,p])=>[id,p.value])));stable={...completed};persist();render();synchronize(true);});
 window.addEventListener('online',()=>synchronize(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)synchronize(true);});
 window.addEventListener('storage',event=>{
@@ -317,5 +309,5 @@ window.addEventListener('storage',event=>{
     clearProgress();location.replace('/session-access-key');
   }
 });
-window.addEventListener('beforeunload',event=>{if(Object.keys(pending).length&&!preview){persist();event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(Object.keys(pending).length){persist();event.preventDefault();event.returnValue='';}});
 init();

@@ -22,7 +22,7 @@
     ctx.textBaseline = 'middle';
     ctx.font = '700 22px "Noto Sans SC", sans-serif';
     ctx.fillStyle = '#eee6f5';
-    ctx.fillText('UP 间隔', padding, 34);
+    ctx.fillText('卡池倒计时', padding, 34);
     ctx.fillStyle = '#403448';
     ctx.fillRect(padding, 60, width - padding * 2, 1);
 
@@ -73,7 +73,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `up-interval-${day}.png`;
+    link.download = `convene-countdown-${day}.png`;
     document.body.append(link);
     link.click();
     link.remove();

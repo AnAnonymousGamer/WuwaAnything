@@ -29,10 +29,10 @@
   <main class="banner-main" aria-busy="true">
     <header class="banner-header">
       <div><div class="eyebrow">CONVENE / RESONATORS</div><h1>唤取信息</h1></div>
-      <div class="view-switch" role="group" aria-label="记录方式">
-        <button type="button" data-view="history" aria-pressed="true">版本记录</button>
-        <button type="button" data-view="intervals" aria-pressed="false">UP 间隔</button>
-      </div>
+      <nav class="view-switch" aria-label="记录方式">
+        <a href="/resonator-convene/history" data-view="history">卡池版本记录</a>
+        <a href="/resonator-convene/countdown" data-view="countdown">卡池倒计时</a>
+      </nav>
     </header>
     <div id="fatal" class="notice error" role="alert" hidden></div>
     <div id="workspace" hidden>
@@ -43,7 +43,7 @@
           <button id="interval-sort" class="secondary-button" type="button" data-order="desc" aria-label="降序排列">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="interval-sort-lines" d="M3 6h9M3 12h6M3 18h3"/><path d="M18 4v16"/><path id="interval-sort-arrow" d="m15 17 3 3 3-3"/></svg>
           </button>
-          <button id="open-interval-chart" class="secondary-button" type="button" aria-label="间隔图表" aria-haspopup="dialog" aria-controls="interval-chart-dialog">
+          <button id="open-interval-chart" class="secondary-button" type="button" aria-label="卡池倒计时图表" aria-haspopup="dialog" aria-controls="interval-chart-dialog">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="4" width="13" height="3" rx=".5"/><rect x="7" y="10" width="9" height="3" rx=".5"/><rect x="7" y="16" width="5" height="3" rx=".5"/></svg>
           </button>
         </div>
@@ -72,7 +72,7 @@
   <dialog id="interval-chart-dialog" aria-labelledby="interval-chart-title">
     <header>
       <div class="interval-chart-heading">
-        <h2 id="interval-chart-title">UP 间隔</h2>
+        <h2 id="interval-chart-title">卡池倒计时</h2>
         <button id="download-interval-chart" class="text-button" type="button" aria-label="下载 PNG 柱状图">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>
         </button>

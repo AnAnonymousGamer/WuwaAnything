@@ -2,34 +2,34 @@
   font-family: "Noto Sans SC";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url(/static/assets/fonts/noto-sans-sc-regular.ttf) format("truetype");
 }
 @font-face {
   font-family: "Noto Sans SC";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url(/static/assets/fonts/noto-sans-sc-bold.ttf) format("truetype");
 }
 @font-face {
   font-family: "Sora";
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
+  font-display: optional;
   src: url(/static/assets/fonts/sora-medium.ttf) format("truetype");
 }
 @font-face {
   font-family: "Sora";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url(/static/assets/fonts/sora-bold.ttf) format("truetype");
 }
 @font-face {
   font-family: "Sora";
   font-style: normal;
   font-weight: 800;
-  font-display: swap;
+  font-display: optional;
   src: url(/static/assets/fonts/sora-extrabold.ttf) format("truetype");
 }

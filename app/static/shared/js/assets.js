@@ -7,7 +7,7 @@
   (async () => {
     // A hard reload bypasses the worker, but does not clear its CacheStorage.
     if (force) {
-      const prefix = 'wuwa.assets.' + (location.pathname.slice(1) || 'home') + '.';
+      const prefix = 'wuwa.assets.' + (location.pathname.split('/')[1] || 'home') + '.';
       for (const key of await caches.keys()) if (key.startsWith(prefix)) await caches.delete(key);
     }
     let registration = await navigator.serviceWorker.getRegistration('/');

@@ -1,8 +1,8 @@
 'use strict';
 const PREFIX = 'wuwa.assets.';
-const PAGES = new Set(['/', '/trophy', '/endstate-matrix', '/resonator-convene']);
+const PAGES = new Set(['/', '/trophy', '/endstate-matrix', '/resonator-convene/history', '/resonator-convene/countdown']);
 const active = new Map();
-const scopeOf = url => new URL(url).pathname.slice(1) || 'home';
+const scopeOf = url => new URL(url).pathname.split('/')[1] || 'home';
 
 function useVersion(scope, version, revision, force = false) {
   if (!/^(?:\d+\.\d+)?$/.test(version) || !/^[a-f0-9]{64}$/.test(revision)) return Promise.resolve(null);

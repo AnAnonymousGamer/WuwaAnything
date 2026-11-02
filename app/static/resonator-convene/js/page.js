@@ -12,7 +12,9 @@
   displaySelect.setOptions([{value: 'convene', label: '唤取活动'}, {value: 'artwork', label: '立绘'}]);
   const versionFilter = new LocalSelect($('version-filter'), '选择版本');
   const DISPLAY_MODE_KEY = 'wuwa.resonator-convene.display-mode';
-  let model, catalogVersion, catalogRevision, view = 'history', renderedDay, displayMode = 'convene';
+  const view = location.pathname.endsWith('/countdown') ? 'countdown' : 'history';
+  document.title = `${view === 'history' ? '卡池版本记录' : '卡池倒计时'} · 鸣潮`;
+  let model, catalogVersion, catalogRevision, renderedDay, displayMode = 'convene';
   let eventSource, catalogRequest;
   let settingsPinned = false, restoringSettingsFocus = false;
   let intervalOrder = 'desc';
@@ -62,8 +64,9 @@
       if (M.status(banner, renderedDay) === 'UP 中') button.append(node('span', 'live-badge', 'UP 中'));
     } else {
       const summary = M.interval(entries, renderedDay);
-      information.append(node('p', summary.days === 0 ? 'interval-label active' : 'interval-label', summary.label));
-      if (summary.latest) information.append(node('span', 'last-up', `最近 UP · ${summary.latest.version} 版本`));
+      const label = summary.days > 0 ? `${summary.days} 天前结束` : summary.label;
+      information.append(node('p', summary.days === 0 ? 'interval-summary active' : 'interval-summary',
+        summary.latest ? `最近 UP ${summary.latest.version} ${M.bannerLabel(summary.latest, model.history)} · ${label}` : label));
     }
     button.append(art);
     if (information.childElementCount) button.append(information);
@@ -88,6 +91,7 @@
         const resonators = banner.resonator_ids.map(id => model.resonators.get(id)).filter(matches);
         if (!resonators.length) continue;
         const phase = node('section', 'banner-phase');
+        phase.dataset.count = resonators.length;
         if (largePool(banner)) phase.classList.add('banner-phase--wide');
         const title = node('header', 'phase-heading');
         title.append(node('h3', '', M.bannerLabel(banner, model.history)), node('p', 'banner-dates', `${banner.start_date.replaceAll('-', '.')} — ${banner.end_date.replaceAll('-', '.')}`));
@@ -103,8 +107,26 @@
       }
     }
     content.replaceChildren(fragment);
+    requestAnimationFrame(layoutHistory);
     $('empty').hidden = !model.versions.length || count > 0;
   }
+
+  function layoutHistory() {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    for (const grid of content.querySelectorAll('.phase-grid')) {
+      const style = getComputedStyle(grid);
+      const gap = parseFloat(style.columnGap);
+      const minimum = parseFloat(style.getPropertyValue('--card-min')) * rem;
+      const limit = Number(style.getPropertyValue('--card-limit'));
+      const columns = Math.max(1, Math.min(limit, Math.floor((grid.getBoundingClientRect().width + gap) / (minimum + gap))));
+      for (const phase of grid.querySelectorAll('.banner-phase:not(.banner-phase--wide)')) {
+        const span = Math.min(Number(phase.dataset.count), columns);
+        phase.style.gridColumn = `span ${span}`;
+        phase.style.setProperty('--phase-columns', span);
+      }
+    }
+  }
+  new ResizeObserver(layoutHistory).observe(content);
 
   function intervalRows() {
     const resonators = [...model.resonators.values()].filter(matches).map(character => ({
@@ -118,8 +140,13 @@
 
   function renderIntervals() {
     const resonators = intervalRows();
+    const rankWidth = String(resonators.length).length;
     const grid = node('div', 'interval-grid');
-    grid.append(...resonators.map(({character}) => card(character)));
+    grid.append(...resonators.map(({character}, index) => {
+      const item = card(character);
+      item.append(node('span', 'interval-rank', `No. ${String(index + 1).padStart(rankWidth, '0')}`));
+      return item;
+    }));
     content.replaceChildren(grid);
     $('empty').hidden = !model.resonators.size || resonators.length > 0;
   }
@@ -155,14 +182,15 @@
     renderedDay = M.today();
     content.dataset.display = displayMode;
     $('version-filter').hidden = view !== 'history';
-    $('interval-tools').hidden = view !== 'intervals';
+    $('interval-tools').hidden = view !== 'countdown';
     const ascending = intervalOrder === 'asc';
     $('interval-sort').dataset.order = intervalOrder;
     $('interval-sort').setAttribute('aria-label', ascending ? '升序排列' : '降序排列');
     $('interval-sort-lines').setAttribute('d', ascending ? 'M3 6h3M3 12h6M3 18h9' : 'M3 6h9M3 12h6M3 18h3');
     $('interval-sort-arrow').setAttribute('d', ascending ? 'm15 7 3-3 3 3' : 'm15 17 3 3 3-3');
-    document.querySelectorAll('[data-view]').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.view === view));
+    document.querySelectorAll('[data-view]').forEach(link => {
+      if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     });
     view === 'history' ? renderHistory() : renderIntervals();
     if (chartDialog.open) renderIntervalChart();
@@ -305,12 +333,6 @@
   $('version-filter').addEventListener('change', render);
   $('interval-sort').addEventListener('click', () => {
     intervalOrder = intervalOrder === 'desc' ? 'asc' : 'desc';
-    render();
-  });
-  document.querySelector('.view-switch').addEventListener('click', event => {
-    const button = event.target.closest('[data-view]');
-    if (!button || view === button.dataset.view) return;
-    view = button.dataset.view;
     render();
   });
   content.addEventListener('click', event => {
