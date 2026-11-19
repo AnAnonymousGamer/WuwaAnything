@@ -4,14 +4,15 @@
   const KEY='wuwa.matrix.plans.v1',PERIOD='wuwa.matrix.period.v1',ROSTER='wuwa.matrix.roster.v1',GENDER='wuwa.matrix.rover_gender.v1';
   let denied=false;
   async function request(path,body){
-    if(denied)throw new Error('需要登记访问密钥');
-    const options={cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(12000)};
-    if(body!==undefined)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(denied)throw new Error('请先登录');
+    const options={cache:'no-store',credentials:'same-origin',headers:{'X-UID':document.querySelector('meta[name="user-uid"]').content,'X-Username':document.querySelector('meta[name="username"]').content},signal:AbortSignal.timeout(12000)};
+    if(body!==undefined)Object.assign(options,{method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const response=await fetch('/endstate-matrix/api/'+path,options);
-    if(response.redirected&&new URL(response.url).pathname==='/session-access-key'){
-      denied=true;location.replace('/session-access-key');throw new Error('需要登记访问密钥');
+    if(response.redirected&&['/login','/user'].includes(new URL(response.url).pathname)){
+      denied=true;location.replace(new URL(response.url).pathname);throw new Error('请先登录');
     }
     const value=await response.json();
+    if(value.code==='uid_changed'){denied=true;location.reload();throw new Error(value.error);}
     if(!response.ok){const error=new Error(value.error||'配队同步失败');error.code=value.code;throw error;}
     return value;
   }

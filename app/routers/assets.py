@@ -15,7 +15,7 @@ def file_response(path, root, images_only=False):
     target = (root / path).resolve()
     if (not re.fullmatch(r'[\w./·-]+', path) or '..' in path or path.endswith('/')
             or not target.is_relative_to(root) or not target.is_file() or target.suffix == '.html'
-            or (images_only and target.suffix != '.png')):
+            or (images_only and target.suffix not in {'.png', '.jpg'})):
         raise HTTPException(status_code=404)
     headers = {'Cache-Control': 'private, max-age=2147483647, immutable'}
     response = FileResponse(target, stat_result=target.stat(), headers=headers)

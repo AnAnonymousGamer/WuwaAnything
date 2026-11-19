@@ -24,23 +24,17 @@
 
 ## 使用说明
 
-- 首次访问 `/session-access-key`，复制页面显示的浏览器 ID。
-
-- 将该 ID 添加到对应用户文件的 `session_ids` 中：
-
-  ```text
-  save/users/<UID>/user.json
-  ```
-
-- 也可以使用配置脚本创建或更新用户存档：
+- 通过本地脚本配置账号，新账号未指定密码时默认使用用户名：
 
   ```sh
-  python scripts/configure-user.py -u <UID> -s <40位session_id>
+  python scripts/configure-user.py -u <用户名>
+  python scripts/configure-user.py -u <用户名> -p <密码>
   ```
 
-  需要登记多个浏览器时重复使用 `-s/--session-id`。`save/example/` 提供分页面存档模板。
+- 访问 `/login` 登录，在 `/user` 创建和切换 UID、退出或修改密码；账号不提供注册。
+- `save/example/` 提供分页面存档模板。
 
-- 用户存档保存在 `save/users/`，成就资料和矩阵资料保存在 `data/`。
+- 账号保存在 `save/users/<username>.json`，UID 存档保存在 `save/uids/<uid>/`，游戏资料保存在 `data/`。
 
 ## 主要功能
 
@@ -49,6 +43,6 @@
 - 三人配队创建、编辑、删除、排序、确认和体力校验。
 - 共鸣者持有状态、等级、共鸣链数和武器阶数管理。
 - 多个浏览器通过同一用户存档同步数据。
-- 所有页面、接口和静态资源均执行访问登记校验。
+- 所有页面、接口和静态资源均执行登录校验。
 
 游戏相关的图像和资产的版权和商标权归 Kuro Games 所有。

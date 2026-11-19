@@ -23,6 +23,8 @@
 }
 .view-switch {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 4px;
@@ -447,6 +449,7 @@
   }
   .view-switch a {
     flex: 1;
+    padding-inline: 10px;
   }
   .banner-toolbar {
     gap: 10px;

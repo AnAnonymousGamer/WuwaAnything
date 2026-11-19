@@ -19,10 +19,10 @@ def catalog(request: Request):
     return {**state.catalog.load(), **state.data_version.metadata('trophy')}
 
 
-@router.get('/session')
-def session(request: Request):
+@router.get('/state')
+def state(request: Request):
     state = request.app.state
-    result = state.trophies.session(request.state.session_id)
+    result = state.trophies.load(request.state.auth_token, request.state.uid)
     result.update(state.data_version.metadata('trophy', 'data_'))
     return result
 
@@ -36,8 +36,6 @@ async def progress(request: Request):
         return error(403, '不允许跨站请求。')
     if request.headers.get('content-type', '').split(';')[0].strip() != 'application/json':
         return error(415, '请使用 application/json。')
-    if not request.headers.get('x-session-id'):
-        return error(401, '缺少浏览器 ID。')
     try:
         size = int(request.headers.get('content-length', '0'))
         if size <= 0 or size > 256_000:
@@ -53,7 +51,7 @@ async def progress(request: Request):
         if any(request.headers.get('x-data-' + key, value) != value for key, value in metadata.items()):
             return JSONResponse({'error': '成就资料已更新，正在刷新资料后重试。',
                                  'code': 'catalog_changed'}, status_code=409)
-        result = await run_in_threadpool(state.trophies.update, request.state.session_id, payload)
+        result = await run_in_threadpool(state.trophies.update, request.state.auth_token, request.state.uid, payload)
         result.update(state.data_version.metadata('trophy', 'data_'))
         state.events.publish(result['uid'], 'trophies')
         return result

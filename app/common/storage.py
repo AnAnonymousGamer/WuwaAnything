@@ -18,6 +18,9 @@ def atomic_write(path: Path, value):
             f.flush()
             os.fsync(f.fileno())
         os.chmod(name, 0o600)
+        if os.geteuid() == 0:
+            owner = path.parent.stat()
+            os.chown(name, owner.st_uid, owner.st_gid)
         os.replace(name, path)
     finally:
         if os.path.exists(name):

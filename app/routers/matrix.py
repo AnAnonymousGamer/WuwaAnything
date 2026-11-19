@@ -24,7 +24,7 @@ def catalog(request: Request):
 @router.get('/plans')
 def plans(request: Request):
     state = request.app.state
-    return {**state.matrix_plans.load(request.state.session_id), **state.data_version.metadata('endstate-matrix', 'data_')}
+    return {**state.matrix_plans.load(request.state.auth_token, request.state.uid), **state.data_version.metadata('endstate-matrix', 'data_')}
 
 
 @router.post('/plans')
@@ -53,8 +53,8 @@ async def save_matrix(request: Request, update):
             body.extend(chunk)
             if len(body) > 2_000_000:
                 return JSONResponse({'error': '配队文件不能超过 2 MB。'}, status_code=413)
-        result = await run_in_threadpool(update, request.state.session_id, json.loads(body))
-        result = result if result is not None else await run_in_threadpool(request.app.state.matrix_plans.load, request.state.session_id)
+        result = await run_in_threadpool(update, request.state.auth_token, request.state.uid, json.loads(body))
+        result = result if result is not None else await run_in_threadpool(request.app.state.matrix_plans.load, request.state.auth_token, request.state.uid)
         result.update(request.app.state.data_version.metadata('endstate-matrix', 'data_'))
         request.app.state.events.publish(result['uid'], 'matrix')
         return result

@@ -50,7 +50,8 @@
   color: #f3ebff;
 }
 
-.site-rail nav img {
+.site-rail nav img,
+.site-rail nav svg {
   width: 24px;
   height: 24px;
   object-fit: contain;
@@ -111,7 +112,8 @@
     font-size: 11px;
   }
 
-  .site-rail nav img {
+  .site-rail nav img,
+.site-rail nav svg {
     width: 19px;
     height: 19px;
   }

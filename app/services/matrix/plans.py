@@ -46,29 +46,28 @@ def validate_teams(teams, period, resonators, roster):
 
 
 class MatrixPlans:
-    def __init__(self, users, catalog):
-        self.users, self.catalog = users, catalog
+    def __init__(self, profiles, catalog):
+        self.profiles, self.catalog = profiles, catalog
 
     @staticmethod
     def revision(teams):
         return revision({'teams': teams})
 
-    def view(self, sid, uid, matrix, periods, resonators):
+    def view(self, uid, matrix, periods, resonators):
         roster = resolve_roster(matrix['roster'], resonators)
-        return {'session_id': sid, 'uid': uid, 'updated_at': matrix['updated_at'],
+        return {'uid': uid, 'updated_at': matrix['updated_at'],
                 'rover_gender': matrix['rover_gender'],
                 'roster': roster, 'roster_revision': roster_revision(roster),
                 'plans': {'schema_version': 1, 'periods': deepcopy(matrix['periods'])},
                 'revisions': {pid: self.revision(matrix['periods'].get(pid, [])) for pid in periods}}
 
-    def load(self, sid):
+    def load(self, token, uid):
         data = self.catalog.load()
         periods = {p['version']: p for p in data['periods']}
-        with self.users.transaction() as records:
-            uid, record = self.users.resolve(records, sid)
-            return self.view(sid, uid, record['matrix'], periods, data['resonators'])
+        with self.profiles.transaction(token, uid) as record:
+            return self.view(uid, record['matrix'], periods, data['resonators'])
 
-    def update(self, sid, payload):
+    def update(self, token, uid, payload):
         data = self.catalog.load()
         periods = {p['version']: p for p in data['periods']}
         if not isinstance(payload, dict) or set(payload) != {'periods', 'revisions'}:
@@ -78,8 +77,7 @@ class MatrixPlans:
             raise ValueError('缺少期数或配队版本。')
         if any(pid not in periods or not isinstance(revisions[pid], str) or not re.fullmatch(r'[a-f0-9]{64}', revisions[pid]) for pid in changes):
             raise ValueError('期数或配队版本无效。')
-        with self.users.transaction() as records:
-            uid, record = self.users.resolve(records, sid)
+        with self.profiles.transaction(token, uid) as record:
             matrix = record['matrix']
             roster = resolve_roster(matrix['roster'], data['resonators'])
             changes = {pid: validate_teams(teams, periods[pid], data['resonators'], roster) for pid, teams in changes.items()}
@@ -91,4 +89,4 @@ class MatrixPlans:
             if changed:
                 matrix['periods'].update(changed)
                 matrix['updated_at'] = now()
-            return self.view(sid, uid, matrix, periods, data['resonators'])
+            return self.view(uid, matrix, periods, data['resonators'])

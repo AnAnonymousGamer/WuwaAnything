@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=sync-width, initial-scale=1">
   <meta name="description" content="鸣潮成就记录，浏览、搜索与多设备进度同步。">
   <title>成就 · 鸣潮</title>
   <link rel="icon" type="image/x-icon" href="/static/assets/branding/favicon.ico">
@@ -19,6 +19,7 @@
     <a href="/resonator-convene" aria-label="唤取信息"><img src="/static/assets/navigation/convene.png" alt=""><span>唤取</span></a>
     <a href="/trophy" aria-label="成就" aria-current="page"><img src="/static/assets/navigation/trophies.png" alt=""><span>成就</span></a>
     <a href="/endstate-matrix" aria-label="终焉矩阵"><img src="/static/assets/navigation/endstate-matrix.png" alt=""><span>矩阵</span></a>
+    <a href="/user" aria-label="账号"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>账号</span></a>
   </nav>
 </aside>
 <div class="app-shell">
@@ -48,7 +49,7 @@
               <button id="import-nanoka" class="ui-trophy-action">nanoka</button>
             </div>
           </div>
-          <button class="ui-trophy-action ui-trophy-action--primary device-open">设备同步</button>
+          <button class="ui-trophy-action ui-trophy-action--primary sync-open">同步进度</button>
         </div>
         <div class="status-line"><span id="sync-status" role="status">正在同步…</span></div>
       </section>
@@ -67,18 +68,14 @@
     </main>
   </div>
 </div>
-<dialog id="device-dialog" aria-labelledby="device-title">
-  <div class="dialog-heading"><h2 id="device-title">设备同步</h2><button class="close-dialog" aria-label="关闭">×</button></div>
-  <p>同一 UID 下登记的浏览器共享成就进度。需要添加设备时，将新浏览器的 ID 交给管理员登记。</p>
-  <label for="session-id">浏览器 ID · 40 位 session_id</label>
-  <div class="copy-row"><textarea id="session-id" readonly spellcheck="false" rows="2" wrap="soft"></textarea><button id="copy-id" class="ui-trophy-action">复制</button></div>
-  <dl><dt>绑定 UID</dt><dd id="bound-uid">—</dd><dt>服务端保存时间</dt><dd id="saved-at">—</dd></dl>
-  <p class="muted">ID 会在本浏览器保留。清除全部网站数据或更换浏览器后会生成新 ID，可再次绑定原 UID。请勿公开这个 ID。</p>
+<dialog id="sync-dialog" aria-labelledby="sync-title">
+  <div class="dialog-heading"><h2 id="sync-title">同步进度</h2><button class="close-dialog" aria-label="关闭">×</button></div>
+  <dl><dt>UID</dt><dd id="bound-uid">—</dd><dt>服务端保存时间</dt><dd id="saved-at">—</dd></dl>
   <button id="refresh-sync" class="ui-trophy-action ui-trophy-action--primary">立即同步</button>
 </dialog>
 <dialog id="import-dialog" aria-labelledby="import-title">
   <div class="dialog-heading"><h2 id="import-title">导入成就进度</h2><button class="close-dialog" aria-label="关闭">×</button></div>
-  <p id="import-summary"></p><p class="muted">同组互斥成就只保留一项。替换会覆盖当前进度，其他绑定设备也会同步。</p>
+  <p id="import-summary"></p><p class="muted">同组互斥成就只保留一项。替换会覆盖当前进度，其他登录设备也会同步。</p>
   <div class="dialog-actions"><button id="import-merge" class="ui-trophy-action ui-trophy-action--primary">合并进度</button><button id="import-replace" class="ui-trophy-action">替换进度</button><button class="ui-trophy-action close-dialog">取消</button></div>
 </dialog>
 <input id="import-file" type="file" accept="application/json,.json" hidden>

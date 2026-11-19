@@ -82,6 +82,7 @@
   gap: 12px;
 }
 .boss-card {
+  --boss-padding: 15px;
   min-width: 0px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -92,7 +93,7 @@
   cursor: pointer;
   list-style: none;
   position: relative;
-  padding: 13px 15px 16px;
+  padding: 0px var(--boss-padding) 16px;
 }
 .boss-card summary::-webkit-details-marker {
   display: none;
@@ -102,16 +103,17 @@
   letter-spacing: 1.5px;
   color: rgb(142, 124, 165);
   position: absolute;
+  z-index: 1;
   top: 14px;
-  left: 15px;
+  left: var(--boss-padding);
 }
 .boss-art {
   display: block;
-  width: 100%;
-  height: 108px;
+  width: calc(100% + 2 * var(--boss-padding));
+  height: auto;
   object-fit: contain;
-  margin: 9px 0px 8px;
-  filter: drop-shadow(rgba(0, 0, 0, 0.4) 0px 8px 10px);
+  margin: 0px calc(-1 * var(--boss-padding)) 8px;
+  mask-image: linear-gradient(to bottom, #000 65%, transparent);
 }
 .boss-card h3 {
   font-size: 13px;
@@ -828,6 +830,29 @@ dialog::backdrop {
 #confirm-dialog {
   max-width: 440px;
 }
+#import-dialog {
+  max-width: 440px;
+}
+.import-options {
+  display: grid;
+  gap: 10px;
+}
+#past-plans {
+  max-height: 50dvh;
+  overflow: auto;
+}
+#past-plans button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+#past-plans button span:last-child {
+  color: var(--muted);
+}
+#import-back {
+  margin-top: 16px;
+}
 #confirm-dialog h2 {
   font-size: 18px;
   margin-bottom: 16px;
@@ -881,15 +906,11 @@ dialog::backdrop {
     width: 52px;
     height: 52px;
   }
-  .boss-card summary {
-    padding: 10px;
+  .boss-card {
+    --boss-padding: 10px;
   }
   .wave-number {
-    left: 10px;
     top: 10px;
-  }
-  .boss-art {
-    height: 92px;
   }
   .circuit-grid {
     grid-template-columns: repeat(2, minmax(0px, 1fr));
@@ -992,37 +1013,14 @@ dialog::backdrop {
     grid-template-columns: repeat(2, minmax(0px, 1fr));
     gap: 10px;
   }
-  .boss-art {
-    height: 100px;
+  .boss-card {
+    --boss-padding: 12px;
   }
   .boss-card h3 {
     font-size: 12px;
   }
-  .boss-card summary {
-    padding: 12px;
-  }
   .boss-grid > .boss-card:last-child:nth-child(2n/**/+1) {
     grid-column: 1 / -1;
-  }
-  .boss-grid > .boss-card:last-child:nth-child(2n/**/+1) summary {
-    display: grid;
-    grid-template-columns: 90px 1fr;
-    align-items: center;
-    column-gap: 15px;
-  }
-  .boss-grid > .boss-card:last-child:nth-child(2n/**/+1) .boss-art {
-    grid-row: 1 / 3;
-    height: 72px;
-    margin: 0px;
-  }
-  .boss-grid > .boss-card:last-child:nth-child(2n/**/+1) .wave-number {
-    display: none;
-  }
-  .boss-grid > .boss-card:last-child:nth-child(2n/**/+1) h3 {
-    align-self: end;
-  }
-  .boss-grid > .boss-card:last-child:nth-child(2n/**/+1) .resistances {
-    align-self: start;
   }
   .rules-panel {
     padding: 0px 13px;

@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/static/resonator-convene/css/settings.css">
   <script defer src="/static/shared/js/catalog-store.js"></script><script defer src="/static/shared/js/select.js"></script>
   <script defer src="/static/resonator-convene/js/history.js"></script>
-  <script defer src="/static/resonator-convene/js/interval-chart.js"></script>
+  <script defer src="/static/resonator-convene/js/ranking-chart.js"></script>
   <script defer src="/static/resonator-convene/js/page.js"></script>
 <link rel="stylesheet" href="/static/shared/css/navigation.css">
 <script defer src="/static/shared/js/assets.js"></script></head>
@@ -24,6 +24,7 @@
     <a href="/resonator-convene" aria-label="唤取信息" aria-current="page"><img src="/static/assets/navigation/convene.png" alt=""><span>唤取</span></a>
     <a href="/trophy" aria-label="成就"><img src="/static/assets/navigation/trophies.png" alt=""><span>成就</span></a>
     <a href="/endstate-matrix" aria-label="终焉矩阵"><img src="/static/assets/navigation/endstate-matrix.png" alt=""><span>矩阵</span></a>
+    <a href="/user" aria-label="账号"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>账号</span></a>
   </nav>
 </aside>
   <main class="banner-main" aria-busy="true">
@@ -32,6 +33,7 @@
       <nav class="view-switch" aria-label="记录方式">
         <a href="/resonator-convene/history" data-view="history">卡池版本记录</a>
         <a href="/resonator-convene/countdown" data-view="countdown">卡池倒计时</a>
+        <a href="/resonator-convene/up-count" data-view="up-count">UP 次数排行</a>
       </nav>
     </header>
     <div id="fatal" class="notice error" role="alert" hidden></div>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>账号 · 鸣潮</title>
+  <style nonce="NONCE">USER_CSS</style>
+</head>
+<body data-username="USER_NAME" data-uid="USER_UID">
+<main>
+  <section id="login" LOGIN_HIDDEN>
+    <h1>登录</h1>
+    <form id="login-form">
+      <label for="username">用户名</label>
+      <input id="username" name="username" autocomplete="username" maxlength="64" required>
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+      <div class="actions"><button type="submit">登录</button></div>
+    </form>
+  </section>
+  <section id="account" ACCOUNT_HIDDEN>
+    <h1>账号</h1>
+    <p class="account-name">用户名 <strong>USER_NAME</strong></p>
+    <div class="actions"><a href="/">返回首页</a><button id="logout" type="button" class="secondary">退出登录</button></div>
+    <section aria-labelledby="uids-title">
+      <h2 id="uids-title">UID</h2>
+      <div id="uid-list" class="uid-list" UID_HIDDEN>UID_OPTIONS</div>
+      <div id="uid-actions" class="actions" UID_HIDDEN><button id="delete-uid" type="button" class="secondary">删除 UID</button></div>
+      <form id="uid-form">
+        <label for="new-uid">新 UID</label>
+        <div class="uid-create"><input id="new-uid" name="uid" inputmode="numeric" pattern="[0-9]{9}" minlength="9" maxlength="9" required><button type="submit">新建 UID</button></div>
+      </form>
+    </section>
+    <form id="password-form">
+      <h2>修改密码</h2>
+      <input name="username" autocomplete="username" value="USER_NAME" hidden>
+      <label for="current-password">原密码</label>
+      <input id="current-password" type="password" autocomplete="current-password" maxlength="256" required>
+      <label for="new-password">新密码</label>
+      <input id="new-password" type="password" autocomplete="new-password" maxlength="256" required>
+      <label for="confirm-password">确认新密码</label>
+      <input id="confirm-password" type="password" autocomplete="new-password" maxlength="256" required>
+      <div class="actions"><button type="submit">修改密码</button></div>
+    </form>
+  </section>
+</main>
+<dialog id="delete-uid-dialog" aria-labelledby="delete-uid-title">
+  <h2 id="delete-uid-title"></h2>
+  <div id="delete-uid-review">
+    <p id="delete-uid-message"></p>
+    <div class="actions"><button type="button" data-cancel-delete class="secondary">取消</button><button id="confirm-delete-uid" type="button">确认</button></div>
+  </div>
+  <form id="delete-uid-form" hidden>
+    <p class="delete-warning" role="alert">警告：该 UID 的成就和矩阵存档将被永久删除，无法恢复。</p>
+    <label id="delete-uid-label" for="delete-uid-confirmation"></label>
+    <input id="delete-uid-confirmation" autocomplete="off" spellcheck="false" required>
+    <div class="actions"><button type="button" data-cancel-delete class="secondary">取消</button><button id="final-delete-uid" type="submit" disabled>确认删除</button></div>
+  </form>
+</dialog>
+<script nonce="NONCE">USER_JS</script>
+</body>
+</html>

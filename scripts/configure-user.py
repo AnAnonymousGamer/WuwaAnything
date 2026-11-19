@@ -1,100 +1,43 @@
 #!/usr/bin/env python3
-"""Create or update one local user save from the empty example template."""
+"""配置本地账号；新账号默认密码为用户名，已有账号不指定密码则保留。"""
 import argparse
-import json
-import re
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from app.common.storage import atomic_write
+from app.common.config import USERNAME
+from app.common.storage import StoreError, atomic_write
+from app.services.access.passwords import hash_password
+from app.services.users.store import UserStore
 
-TEMPLATE = ROOT / 'save/example/user.json'
 USERS = ROOT / 'save/users'
-UID_PATTERN = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
-SESSION_PATTERN = re.compile(r'^[A-Za-z0-9]{40}$')
 
 
-def load_template(path):
+def configure(username, password=None):
+    if not isinstance(username, str) or not USERNAME.fullmatch(username):
+        raise SystemExit('用户名只能使用 1–64 位字母、数字、下划线或连字符。')
+    path = USERS / (username + '.json')
     try:
-        value = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise SystemExit(f'无法读取示例存档：{exc}') from exc
-    if not isinstance(value, dict):
-        raise SystemExit('示例存档格式无效。')
-    return value
-
-
-def validate(uid, session_ids):
-    if not UID_PATTERN.fullmatch(uid):
-        raise SystemExit('UID 只能使用 1–64 位字母、数字、下划线或连字符。')
-    if not session_ids:
-        raise SystemExit('至少需要一个 session_id。')
-    for session_id in session_ids:
-        if not SESSION_PATTERN.fullmatch(session_id):
-            raise SystemExit('session_id 必须是 40 位大小写字母和数字。')
-    if len(set(session_ids)) != len(session_ids):
-        raise SystemExit('session_id 不能重复。')
-
-
-def configure(uid, session_ids):
-    validate(uid, session_ids)
-    path = USERS / uid / 'user.json'
-    if path.exists():
-        try:
-            record = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise SystemExit(f'无法读取已有存档：{exc}') from exc
-        if not isinstance(record, dict) or set(record) != {'uid', 'session_ids'} or record.get('uid') != uid:
-            raise SystemExit(f'{path.name} 的 UID 或格式无效。')
-        existing = record.get('session_ids')
-        if not isinstance(existing, list) or any(not isinstance(item, str) for item in existing):
-            raise SystemExit(f'{path.name} 的 session_ids 格式无效。')
-        if existing:
-            validate(uid, existing)
-        record['session_ids'] = list(dict.fromkeys([*existing, *session_ids]))
-    else:
-        record = load_template(TEMPLATE)
-        if set(record) != {'uid', 'session_ids'}:
-            raise SystemExit('用户示例存档只能包含 uid 和 session_ids。')
-        record['uid'] = uid
-        record['session_ids'] = list(dict.fromkeys(session_ids))
-    for other in USERS.glob('*/user.json'):
-        if other == path:
-            continue
-        try:
-            other_record = json.loads(other.read_text(encoding='utf-8'))
-            if (not isinstance(other_record, dict) or set(other_record) != {'uid', 'session_ids'}
-                    or other_record['uid'] != other.parent.name or not UID_PATTERN.fullmatch(other.parent.name)):
-                raise ValueError('Invalid user record')
-            ids = other_record['session_ids']
-            if not isinstance(ids, list) or any(not isinstance(item, str) for item in ids):
-                raise ValueError('Invalid session_ids')
-            if ids:
-                validate(other.parent.name, ids)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            raise SystemExit(f'无法读取用户配置：{other}') from exc
-        if set(record['session_ids']) & set(ids):
-            raise SystemExit('session_id 已绑定其他 UID。')
-    missing_pages = {}
-    for name in ('trophy', 'endstate-matrix'):
-        page = path.with_name(name + '.json')
-        if not page.exists():
-            missing_pages[page] = load_template(TEMPLATE.with_name(name + '.json'))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    for page, template in missing_pages.items():
-        atomic_write(page, template)
+        if path.exists():
+            record = UserStore.decode_identities({path: path.read_bytes()})[username]
+            if password is None:
+                print(f'账号 {username} 已存在，密码和 UID 关联保持不变。')
+                return
+        else:
+            record = {'username': username, 'password': '', 'cookies': [], 'uids': []}
+        record['password'] = hash_password(username if password is None else password)
+        record['cookies'] = []
+    except (StoreError, OSError, ValueError, TypeError) as exc:
+        raise SystemExit(f'无法配置账号：{exc}') from exc
+    USERS.mkdir(parents=True, exist_ok=True)
     atomic_write(path, record)
-    print(f'已写入 {path}')
-    print(f'已登记 {len(record["session_ids"])} 个 session_id。')
+    print(f'已配置账号 {username}。')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('-u', '--uid', required=True, help='用户 UID')
-    parser.add_argument('-s', '--session-id', action='append', required=True,
-                        help='40 位浏览器 session_id，可重复使用此选项登记多个 ID')
+    parser.add_argument('-u', '--username', required=True, help='用户名')
+    parser.add_argument('-p', '--password', help='登录密码；省略时新账号使用用户名，已有账号保留原密码')
     args = parser.parse_args()
-    configure(args.uid, args.session_id)
+    configure(args.username, args.password)

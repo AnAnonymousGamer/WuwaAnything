@@ -13,6 +13,13 @@
   const teams=()=>plans.periods[period.version]||[];
   const byId=id=>data.resonators.find(c=>c.id===id);
   const roster=()=>snapshot?.roster||{};
+  function createTeamId(){
+    const bytes=crypto.getRandomValues(new Uint8Array(16));
+    bytes[6]=(bytes[6]&0x0f)|0x40;
+    bytes[8]=(bytes[8]&0x3f)|0x80;
+    const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+  }
   const analysis=()=>M.analyze(data,period,teams(),roster());
   const rosterEditor=new MatrixRosterEditor({catalog:()=>data,snapshot:()=>snapshot,save:saveRoster,portrait});
   function characterIcon(c){return c.vigor_group==='rover'?data.rover_icons[snapshot.rover_gender]:c.icon;}
@@ -32,7 +39,7 @@
   }
   function saveError(message){$('#save-error').textContent=message;$('#save-error').hidden=false;}
   function setBusy(value){
-    $('#team-form').inert=value;$('#roster-form').inert=value;
+    $('#team-form').inert=value;$('#roster-form').inert=value;$('#import-dialog').inert=value;
     if(value){
       disabledControls=[...document.querySelectorAll('#workspace button,#workspace input')].filter(el=>!el.disabled);
       disabledControls.forEach(el=>el.disabled=true);
@@ -51,6 +58,7 @@
         renderEditor();$('#editor-error').textContent='配队已在其他页面或设备修改，请关闭后重新编辑。';$('#save-team').disabled=true;
       }
       renderRoverGender();
+      if($('#import-dialog').open&&!$('#import-periods').hidden)renderImportPeriods();
     }
   }
   async function refreshPlans(){
@@ -162,7 +170,7 @@
   function openEditor(id){
     if(saving||refreshing||!snapshot)return;
     const existing=teams().find(t=>t.id===id);
-    editor={id:existing?.id||crypto.randomUUID(),members:[...(existing?.members||[])],revision:JSON.stringify(teams())};
+    editor={id:existing?.id||createTeamId(),members:[...(existing?.members||[])],revision:JSON.stringify(teams())};
     $('#editor-title').textContent=existing?'编辑队伍':'新建队伍';
     $('#team-name').value=existing?.name||'';$('#team-note').value=existing?.note||'';
     selects.power_circuit.setOptions(period.power_circuits.map(b=>({value:b.id,label:b.name})));
@@ -228,7 +236,7 @@
   $('#compose-team').onclick=async()=>{
     if(saving||refreshing||!snapshot||rosterSelection.length!==3)return;
     if(teams().length>=200){toast('本期最多保存 200 支队伍。');return;}
-    const team={id:crypto.randomUUID(),name:'队伍 '+(teams().length+1),members:[...rosterSelection],power_circuit:period.power_circuits[0].id,note:''};
+    const team={id:createTeamId(),name:'队伍 '+(teams().length+1),members:[...rosterSelection],power_circuit:period.power_circuits[0].id,note:''};
     const issues=M.errors(data,period,team,analysis().accepted,team.id,roster());
     if(issues.length){toast(issues.join(' '));return;}
     if(await commit([...teams(),team])){
@@ -296,7 +304,42 @@
   $('#export-plans').onclick=()=>{
     exportPlans(JSON.stringify(plans,null,2));
   };
-  $('#import-plans').onclick=()=>$('#plan-file').click();
+  function renderImportPeriods(){
+    const previous=data.periods.filter(p=>p.version.localeCompare(period.version,'en',{numeric:true})<0 && plans.periods[p.version]?.length)
+      .sort((a,b)=>b.version.localeCompare(a.version,'en',{numeric:true}));
+    $('#past-plans').innerHTML=previous.length?previous.map(p=>`<button type="button" class="secondary-button" data-import-period="${esc(p.version)}"><span>${esc(p.version)}</span><span>${plans.periods[p.version].length} 支队伍</span></button>`).join(''):'<p>暂无往期配队</p>';
+  }
+  function showImportOptions(){
+    $('#import-title').textContent='导入配队';$('#import-options').hidden=false;$('#import-periods').hidden=true;$('#import-error').hidden=true;
+  }
+  $('#import-plans').onclick=()=>{
+    if(saving||refreshing||!period)return;
+    showImportOptions();$('#import-dialog').showModal();
+  };
+  $('#close-import').onclick=()=>$('#import-dialog').close();
+  $('#import-back').onclick=showImportOptions;
+  $('#import-from-file').onclick=()=>{$('#import-dialog').close();$('#plan-file').click();};
+  $('#import-from-period').onclick=()=>{
+    $('#import-title').textContent='从往期导入';$('#import-options').hidden=true;$('#import-periods').hidden=false;
+    renderImportPeriods();
+  };
+  $('#past-plans').onclick=async event=>{
+    const button=event.target.closest('[data-import-period]');
+    if(!button||saving||refreshing)return;
+    $('#import-error').hidden=true;
+    try{
+      const source=button.dataset.importPeriod,target=period.version;
+      const sourceRevision=snapshot.revisions[source],targetRevision=snapshot.revisions[target];
+      const circuit=period.power_circuits.find(c=>c.name==='通用强化');
+      if(!circuit)throw new Error('本期未配置通用强化。');
+      const list=(plans.periods[source]||[]).map(team=>({...team,id:createTeamId(),members:[...team.members],power_circuit:circuit.id}));
+      if(!list.length)throw new Error('该版本暂无配队。');
+      const imported=M.validateImport({schema_version:1,periods:{[target]:list}},data,roster());
+      if(teams().length&&!await confirm(`将 ${source} 的 ${list.length} 支队伍导入 ${target}，替换本期已有的 ${teams().length} 支队伍？`,'导入往期配队'))return;
+      if(period.version!==target||snapshot.revisions[source]!==sourceRevision||snapshot.revisions[target]!==targetRevision)throw new Error('配队已发生变化，请重新选择导入。');
+      if(await persist({...plans,periods:{...plans.periods,...imported.periods}}))$('#import-dialog').close();
+    }catch(error){$('#import-error').textContent=error.message;$('#import-error').hidden=false;}
+  };
   $('#plan-file').onchange=async event=>{
     const file=event.target.files[0];event.target.value='';if(!file)return;
     try{
@@ -317,7 +360,8 @@
     eventSource.addEventListener('update',event=>{
       try{if(JSON.parse(event.data).resource==='matrix')refreshPlans();}catch{}
     });
-    eventSource.addEventListener('access-revoked',()=>{eventSource.close();location.replace('/session-access-key');});
+    eventSource.addEventListener('access-revoked',()=>{eventSource.close();location.replace('/login');});
+    eventSource.addEventListener('uid-removed',()=>{eventSource.close();location.reload();});
   }
   function renderData(next){
     data=next;

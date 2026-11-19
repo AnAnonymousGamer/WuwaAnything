@@ -72,17 +72,17 @@ class UpdateEvents:
 
 async def event_response(request: Request, resource):
     state = request.app.state
-    sid = request.state.session_id
-    uid = await run_in_threadpool(state.users.uid_for_session, sid)
+    token = request.state.auth_token
+    uid, username = request.state.uid, request.state.username
     return StreamingResponse(
-        stream(request, state.events, state.users, sid, uid, resource),
+        stream(request, state.events, state.users, token, username, uid, resource),
         media_type='text/event-stream',
         headers={'Cache-Control': 'no-cache, no-store', 'X-Accel-Buffering': 'no'},
     )
 
 
-async def stream(request, events, users, sid, uid, resource):
-    subscription = events.subscribe(uid, resource)
+async def stream(request, events, users, token, username, uid, resource):
+    subscription = events.subscribe(uid or '@' + username, resource)
     try:
         yield ': connected\n\n'
         while True:
@@ -93,13 +93,16 @@ async def stream(request, events, users, sid, uid, resource):
             except asyncio.TimeoutError:
                 event = None
             try:
-                current_uid = await run_in_threadpool(users.uid_for_session, sid)
+                identity = await run_in_threadpool(users.identity_for_cookie, token)
             except AccessDenied:
-                current_uid = None
+                identity = None
             except (OSError, StoreError):
                 return
-            if current_uid != uid:
+            if not identity or identity['username'] != username:
                 yield 'event: access-revoked\ndata: {}\n\n'
+                return
+            if uid and uid not in identity['uids']:
+                yield 'event: uid-removed\ndata: {}\n\n'
                 return
             if event is None:
                 yield ': heartbeat\n\n'

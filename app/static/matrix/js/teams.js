@@ -25,7 +25,7 @@
   const group = c => c.vigor_group || c.id;
   const capacity = (c, period) => c.base_vigor + (period.vigor_bonus[c.id] || 0);
   const enemyLevel = (period, round) => period.enemy_level + (round - 1) * period.enemy_level_step;
-  const vigorDescription = period => `角色拥有额外疲劳值（限${period.name.replace(/[一二三]/g,n=>'一二三'.indexOf(n)+1)}）。`;
+  const vigorDescription = period => `角色拥有额外疲劳值（限${period.name.replace(/[一二三四]/g,n=>'一二三四'.indexOf(n)+1)}）。`;
   function used(data,teams,exclude) {
     const result={};
     for(const t of teams) if(t.id!==exclude) for(const id of t.members) {

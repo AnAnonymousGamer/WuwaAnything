@@ -37,21 +37,20 @@ def roster_revision(roster):
 
 
 class MatrixRoster:
-    def __init__(self, users, catalog):
-        self.users, self.catalog = users, catalog
+    def __init__(self, profiles, catalog):
+        self.profiles, self.catalog = profiles, catalog
 
-    def update_rover_gender(self, sid, payload):
+    def update_rover_gender(self, token, uid, payload):
         if (not isinstance(payload, dict) or set(payload) != {'rover_gender'}
                 or payload['rover_gender'] not in ('male', 'female')):
             raise ValueError('请选择男或女漂泊者。')
-        with self.users.transaction() as records:
-            _, record = self.users.resolve(records, sid)
+        with self.profiles.transaction(token, uid) as record:
             matrix = record['matrix']
             if matrix['rover_gender'] != payload['rover_gender']:
                 matrix['rover_gender'] = payload['rover_gender']
                 matrix['updated_at'] = now()
 
-    def update(self, sid, payload):
+    def update(self, token, uid, payload):
         resonators = {c['id']: c for c in self.catalog.load()['resonators']}
         if not isinstance(payload, dict) or set(payload) != {'changes', 'revision'}:
             raise ValueError('共鸣者设置格式无效。')
@@ -61,8 +60,7 @@ class MatrixRoster:
         if not isinstance(payload['revision'], str) or len(payload['revision']) != 64:
             raise ValueError('缺少共鸣者设置版本。')
         changes = {cid: validate_build(build, resonators[cid]) for cid, build in changes.items()}
-        with self.users.transaction() as records:
-            _, record = self.users.resolve(records, sid)
+        with self.profiles.transaction(token, uid) as record:
             matrix = record['matrix']
             current = resolve_roster(matrix['roster'], resonators.values())
             changed = {cid: build for cid, build in changes.items() if build != current[cid]}

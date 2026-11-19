@@ -1,10 +1,10 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
-const STORAGE = {id:'wuwa.session_id', pending:'wuwa.pending.v1', cache:'wuwa.cache.v1'};
+const STORAGE = {pending:'wuwa.pending.v1', cache:'wuwa.cache.v1'};
 const REWARD_ICON = '/static/assets/rewards/astrite.png';
 const NANOKA_STATE = 'nanoka:ww:achievement:state';
 const NANOKA_SAVED_TIME = 'nanoka:ww:achievement:saved_time';
-let catalog, raw, entries=[], peers={}, units=[], groups={}, completed={}, pending={}, session=null;
+let catalog, raw, entries=[], peers={}, units=[], groups={}, completed={}, pending={}, accountState=null;
 let category='1', series='1001', stable={}, limit=80, saving=false, importState=null, revision=0, ready=false;
 const expandedCategories=new Set([category]);
 let saveTimer, toastTimer, eventRefreshTimer, eventSource;
@@ -16,7 +16,7 @@ const normal = text => String(text ?? '').toLocaleLowerCase().replace(/\s/g,'');
 function read(key, fallback=null) { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } }
 function write(key, value) { try { localStorage.setItem(key,value); return true; } catch { return false; } }
 function clearProgress() {
-  stopEvents();accessLost=true;ready=false;session=null;completed={};pending={};stable={};importState=null;
+  stopEvents();accessLost=true;ready=false;accountState=null;completed={};pending={};stable={};importState=null;
   clearTimeout(saveTimer);
   for(const key of [STORAGE.cache,STORAGE.pending]) {try {localStorage.removeItem(key);} catch {}}
 }
@@ -35,17 +35,18 @@ function scheduleEventRefresh() {
 }
 function startEvents() {
   stopEvents();
-  if(!session||accessLost||!window.EventSource)return;
+  if(!accountState||accessLost||!window.EventSource)return;
   eventSource=new EventSource('/trophy/api/events');
   eventSource.addEventListener('open',scheduleEventRefresh);
   eventSource.addEventListener('update',event=>{
     try { if(JSON.parse(event.data).resource==='trophies')scheduleEventRefresh(); }
     catch {}
   });
-  eventSource.addEventListener('access-revoked',()=>{clearProgress();location.replace('/session-access-key');});
+  eventSource.addEventListener('access-revoked',()=>{clearProgress();location.replace('/login');});
+  eventSource.addEventListener('uid-removed',()=>{clearProgress();location.reload();});
 }
 function accessError() {
-  const error=new Error('需要登记访问密钥');error.code='access_denied';return error;
+  const error=new Error('请先登录');error.code='access_denied';return error;
 }
 async function ensureCatalog(data) {
   if(catalog && catalog.version===data.data_version && catalog.revision===data.data_revision) return;
@@ -59,7 +60,7 @@ function restoreProgress(identity) {
   completed={};pending={};let cacheMatches=false;
   try {
     const cache=JSON.parse(read(STORAGE.cache,'{}'));
-    if(cache.session?.session_id===identity.session_id && cache.session.uid===identity.uid) {
+    if(cache.accountState?.uid===identity.uid) {
       completed=apply({},cache.completed || {});cacheMatches=true;
     }
   } catch {}
@@ -69,9 +70,9 @@ function restoreProgress(identity) {
   } catch {}
 }
 function persist() {
-  if (!session || accessLost) return;
+  if (!accountState || accessLost) return;
   const ok = write(STORAGE.pending,JSON.stringify(pending));
-  write(STORAGE.cache,JSON.stringify({completed, session}));
+  write(STORAGE.cache,JSON.stringify({completed, accountState}));
   if (!ok) status('浏览器存储不可用，请保持网络连接并导出备份。',true);
 }
 function status(message,error=false) { $('#sync-status').textContent=message; $('#sync-status').dataset.error=String(error); }
@@ -151,34 +152,31 @@ function renderList() {
 function render() { if(!raw) return;renderStats();renderList(); }
 function savedStatus() {
   if(Object.keys(pending).length) status('等待保存…');
-  else if(session) status(`已同步 · UID ${session.uid}`);
+  else if(accountState) status(`已同步 · UID ${accountState.uid}`);
 }
 function identityView() {
-  $('#session-id').value=session?.session_id || '';
-  $('#bound-uid').textContent=session?.uid || '—';
-  $('#saved-at').textContent=session?.updated_at?new Date(session.updated_at).toLocaleString('zh-CN'):'—';
+  $('#bound-uid').textContent=accountState?.uid || '—';
+  $('#saved-at').textContent=accountState?.updated_at?new Date(accountState.updated_at).toLocaleString('zh-CN'):'—';
 }
 async function request(path, options={}) {
   if(accessLost) throw accessError();
-  const headers={'Content-Type':'application/json',...options.headers};
+  const headers={'Content-Type':'application/json','X-UID':document.querySelector('meta[name="user-uid"]').content,'X-Username':document.querySelector('meta[name="username"]').content,...options.headers};
   if(catalog) {headers['X-Data-Version']=catalog.version;headers['X-Data-Revision']=catalog.revision;}
-  const sid=session?.session_id || read(STORAGE.id);
-  if(path!=='session' && sid && /^[A-Za-z0-9]{40}$/.test(sid)) headers['X-Session-ID']=sid;
   const response=await fetch(`/trophy/api/${path}`,{...options,headers,credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});
-  if(response.redirected && new URL(response.url).pathname==='/session-access-key') {
+  if(response.redirected && ['/login','/user'].includes(new URL(response.url).pathname)) {
     clearProgress();
-    location.replace('/session-access-key');
+    location.replace(new URL(response.url).pathname);
     throw accessError();
   }
   const data=await response.json();
+  if(data.code==='uid_changed'){clearProgress();location.reload();throw accessError();}
   if(accessLost) throw accessError();
   if(!response.ok) {const error=new Error(data.error || `请求失败 (${response.status})`);error.code=data.code;throw error;}
   return data;
 }
-function acceptSession(data) {
+function acceptState(data) {
   if(accessLost) return;
-  session=data;
-  write(STORAGE.id,data.session_id);
+  accountState=data;
   completed=apply(data.completed,Object.fromEntries(Object.entries(pending).map(([id,p])=>[id,p.value])));
   identityView();persist();
 }
@@ -194,14 +192,14 @@ async function synchronize(force=false) {
       const changes=Object.fromEntries(Object.entries(batch).map(([id,p])=>[id,p.value]));
       data=await request('progress',{method:'POST',body:JSON.stringify({changes})});
       for(const [id,item] of Object.entries(batch)) if(pending[id]?.revision===item.revision) delete pending[id];
-    } else data=await request('session');
-    await ensureCatalog(data);acceptSession(data);
+    } else data=await request('state');
+    await ensureCatalog(data);acceptState(data);
     savedStatus();
     render();
   } catch(error) {
     if(accessLost) return;
     if(error.code==='catalog_changed') {
-      try {const data=await request('session');await ensureCatalog(data);acceptSession(data);render();savedStatus();}
+      try {const data=await request('state');await ensureCatalog(data);acceptState(data);render();savedStatus();}
       catch(refreshError) {if(!accessLost) status(`资料更新失败：${refreshError.message} · 稍后自动重试`,true);}
     }
     else status(`未同步：${error.message} · 修改已保留，将自动重试`,true);
@@ -250,10 +248,6 @@ function commitImport(replace) {
   for(const [id,value] of Object.entries(importState)) changes[id]=value;
   change(changes);stable={...completed};render();$('#import-dialog').close();toast('进度已导入');
 }
-async function copy(value,field) {
-  try {await navigator.clipboard.writeText(value);toast('已复制');}
-  catch {field.focus();field.select();toast('请手动复制选中的内容');}
-}
 function exportFile(nanoka=false) {
   const value=nanoka?{
     [NANOKA_STATE]:JSON.stringify(Object.fromEntries(Object.entries(completed).filter(([,done])=>done===true))),
@@ -264,9 +258,9 @@ function exportFile(nanoka=false) {
 }
 async function init() {
   try {
-    const result={data:await request('session')};
+    const result={data:await request('state')};
     await ensureCatalog(result.data);if(accessLost) return;restoreProgress(result.data);
-    acceptSession(result.data);ready=true;stable={...completed};render();startEvents();
+    acceptState(result.data);ready=true;stable={...completed};render();startEvents();
     savedStatus();
     if(Object.keys(pending).length) synchronize();
   } catch(error) {
@@ -291,9 +285,8 @@ $('#trophies').addEventListener('click',event=>{const row=event.target.closest('
 for(const selector of ['#search','#incomplete-first','#hide-completed']) $(selector).addEventListener('input',()=>{limit=80;stable={...completed};renderList();});
 $('#show-more').addEventListener('click',()=>{limit+=80;renderList();});
 $('#nav-toggle').addEventListener('click',()=>{const expanded=$('#navigator').dataset.expanded!=='true';$('#navigator').dataset.expanded=String(expanded);$('#nav-toggle').setAttribute('aria-expanded',String(expanded));});
-document.querySelectorAll('.device-open').forEach(button=>button.addEventListener('click',()=>{identityView();$('#device-dialog').showModal();}));
+document.querySelectorAll('.sync-open').forEach(button=>button.addEventListener('click',()=>{identityView();$('#sync-dialog').showModal();}));
 document.querySelectorAll('.close-dialog').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
-$('#copy-id').addEventListener('click',()=>copy($('#session-id').value,$('#session-id')));
 $('#refresh-sync').addEventListener('click',async()=>{await synchronize(true);toast($('#sync-status').textContent);});
 for(const suffix of ['', '-nanoka']) {
   const nanoka=suffix==='-nanoka';
@@ -306,7 +299,7 @@ window.addEventListener('online',()=>synchronize(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)synchronize(true);});
 window.addEventListener('storage',event=>{
   if(event.storageArea===localStorage && event.newValue===null && (event.key===null || event.key===STORAGE.cache || event.key===STORAGE.pending)) {
-    clearProgress();location.replace('/session-access-key');
+    clearProgress();location.reload();
   }
 });
 window.addEventListener('beforeunload',event=>{if(Object.keys(pending).length){persist();event.preventDefault();event.returnValue='';}});

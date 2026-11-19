@@ -1,6 +1,6 @@
 'use strict';
 const PREFIX = 'wuwa.assets.';
-const PAGES = new Set(['/', '/trophy', '/endstate-matrix', '/resonator-convene/history', '/resonator-convene/countdown']);
+const PAGES = new Set(['/', '/trophy', '/endstate-matrix', '/resonator-convene/history', '/resonator-convene/countdown', '/resonator-convene/up-count']);
 const active = new Map();
 const scopeOf = url => new URL(url).pathname.split('/')[1] || 'home';
 

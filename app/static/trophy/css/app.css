@@ -365,11 +365,6 @@ dialog label,dialog dt {
   font-size: 12px;
   color: #94a3b8;
 }
-.copy-row {
-  display: flex;
-  gap: 10px;
-  margin-top: 8px;
-}
 dialog dl {
   display: grid;
   grid-template-columns: 130px 1fr;
@@ -506,23 +501,4 @@ textarea {
   dialog dl {
     grid-template-columns: 110px 1fr;
   }
-}
-.copy-row #session-id {
-  flex: 1;
-  min-width: 0;
-  width: auto;
-  margin: 0;
-  padding: 10px;
-  resize: none;
-  font-family: monospace;
-  font-size: 14px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-  color: #d4b6ff;
-  background: #1b1431;
-  border: 1px solid #453358;
-  border-radius: 8px;
-}
-.copy-row {
-  align-items: center;
 }
