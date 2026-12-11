@@ -191,6 +191,18 @@
   line-height: 1.4;
   margin: 0;
 }
+.resonator-banner:not(:has(.banner-art)) .banner-info {
+  display: grid;
+  place-content: center;
+  align-self: stretch;
+  aspect-ratio: var(--card-ratio, 1);
+  background: transparent;
+}
+.resonator-banner:not(:has(.banner-art)) .banner-info::before,
+[data-display="convene"] .banner-art + .banner-info h3,
+[data-display="convene"] .banner-art + .banner-info:has(h3:only-child) {
+  display: none;
+}
 [data-display="convene"] .phase-grid {
   --card-min: 20rem;
   --card-limit: 3;
@@ -209,6 +221,7 @@
 }
 [data-display="convene"] .banner-info::before { display: none; }
 [data-display="convene"] .resonator-banner {
+  --card-ratio: 16 / 9;
   --badge-size: max(30px, 5cqi);
   --badge-inset: max(8px, 2.5cqi);
   --badge-font-size: clamp(14px, 1.8cqi, 20px);

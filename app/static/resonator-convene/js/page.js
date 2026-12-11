@@ -48,17 +48,23 @@
     return (character.name + character.title).toLocaleLowerCase().includes(query);
   }
 
+  function appendImage(parent, src, className, alt) {
+    if (!src) return;
+    const image = node('img', className);
+    image.alt = alt;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.addEventListener('error', () => image.remove(), {once: true});
+    image.src = src;
+    parent.append(image);
+  }
+
   function card(character, banner, version) {
     const button = node('button', 'resonator-banner');
     button.type = 'button';
     button.dataset.character = character.id;
-    const art = node('img', 'banner-art');
-    art.src = displayMode === 'convene' ? character.poster : character.artwork;
-    art.alt = displayMode === 'convene' ? `${character.name} · ${character.title}` : character.name;
-    art.loading = 'lazy';
-    art.decoding = 'async';
     const information = node('div', 'banner-info');
-    if (displayMode === 'artwork') information.append(node('h3', '', character.name));
+    information.append(node('h3', '', character.name));
     const entries = model.history.get(character.id);
     const upCount = banner ? entries.find(entry => entry.version === version
       && entry.label === banner.label && entry.start_date === banner.start_date).ordinal : M.upCount(entries, renderedAt);
@@ -72,9 +78,10 @@
       information.append(node('p', summary.active ? 'interval-summary active' : 'interval-summary',
         summary.latest ? `最近 UP ${summary.latest.version} ${M.bannerLabel(summary.latest, model.history)} · ${summary.label}` : summary.label));
     }
-    button.append(art);
-    if (information.childElementCount) button.append(information);
-    button.append(badge);
+    const poster = displayMode === 'convene';
+    appendImage(button, poster ? character.poster : character.artwork, 'banner-art',
+      poster && character.title ? `${character.name} · ${character.title}` : character.name);
+    button.append(information, badge);
     return button;
   }
 
@@ -172,11 +179,8 @@
     for (const {character, value, label, active} of rows) {
       const row = node('li', 'interval-chart-row');
       const resonator = node('div', 'interval-chart-resonator');
-      const image = node('img');
-      image.src = character.artwork;
-      image.alt = '';
-      image.loading = 'lazy';
-      resonator.append(image, node('span', '', character.name));
+      appendImage(resonator, character.artwork, '', '');
+      resonator.append(node('span', '', character.name));
       const track = node('div', 'interval-chart-track');
       track.setAttribute('aria-hidden', 'true');
       const bar = node('span', 'interval-chart-bar');

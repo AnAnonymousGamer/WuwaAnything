@@ -54,6 +54,7 @@
       ctx.fillText(label, width - padding, y + 20);
 
       // Decode every portrait, including rows below the dialog's scroll viewport.
+      if (!character.artwork) continue;
       const image = new Image();
       image.src = character.artwork;
       try {

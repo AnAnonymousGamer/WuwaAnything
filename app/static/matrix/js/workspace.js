@@ -23,7 +23,13 @@
   const analysis=()=>M.analyze(data,period,teams(),roster());
   const rosterEditor=new MatrixRosterEditor({catalog:()=>data,snapshot:()=>snapshot,save:saveRoster,portrait});
   function characterIcon(c){return c.vigor_group==='rover'?data.rover_icons[snapshot.rover_gender]:c.icon;}
-  function portrait(c,lazy=false){return `<img data-character-icon="${esc(c.id)}" src="${esc(characterIcon(c))}" alt=""${lazy?' loading="lazy"':''}>`;}
+  function portrait(c,lazy=false){
+    const src=characterIcon(c);
+    return src?`<img data-character-icon="${esc(c.id)}" src="${esc(src)}" alt=""${lazy?' loading="lazy"':''}>`:'';
+  }
+  document.addEventListener('error',event=>{
+    if(event.target instanceof HTMLImageElement && event.target.hasAttribute('data-character-icon'))event.target.remove();
+  },true);
   function renderRoverGender(){
     document.querySelectorAll('[data-rover-gender]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.roverGender===snapshot.rover_gender)));
     document.querySelectorAll('img[data-character-icon]').forEach(img=>{
